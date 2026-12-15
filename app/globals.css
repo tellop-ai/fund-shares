@@ -1,0 +1,1565 @@
+/*
+ * How this app looks.
+ *
+ * The values live next door in `tokens.css` and `fonts.css`, which **Tellop owns and
+ * replaces whole** when the look-and-feel step is approved. Everything here reads them
+ * by name, so a new look is two files changing rather than a search through rules - and
+ * nothing here ever writes a colour, a radius, a shadow or a font family of its own.
+ *
+ * Every name ending in `-foreground` is what is legible *on* the name beside it. Use the
+ * pair; one half of it over some other colour is a pair of colours nobody checked.
+ *
+ * The imports have to be the first statements in the file: CSS puts `@import` before
+ * every rule, and a browser ignores one that comes later. `tokens.css` and `fonts.css`
+ * come first on purpose: they define the names everything below reads.
+ *
+ * ## The component kit reads the same names
+ *
+ * The pieces under `components/` are written in Tailwind's utility names - `bg-primary`,
+ * `text-muted-foreground`, `rounded-lg`. The `@theme` block below is the one place those
+ * names are joined to this app's own: `--color-primary: var(--primary)` and nothing else,
+ * so a piece of the kit is coloured by `tokens.css` exactly like a rule written by hand.
+ * There is no colour, no radius, no shadow and no font family anywhere in this file.
+ *
+ * `kit.css` beside this one is the kit's own sheet, copied in whole from the people who
+ * wrote the pieces - the open/closed states, the fade edges, the shimmer. It travels with
+ * the app so nothing has to be fetched for it, and it names none of this app's colours;
+ * every file it came from is written down in `components/PROVENANCE.json`.
+ *
+ * Two of the thirty-four names are deliberately NOT in that block under their own spelling -
+ * `--shadow` and `--radius` - and the reason is mechanical rather than stylistic. Measured:
+ * adding `--shadow: var(--shadow)` there puts `:root,:host{--shadow:var(--shadow)}` into the
+ * built stylesheet, after `tokens.css`'s real value and therefore winning over it, and a
+ * declaration that refers to itself is one CSS throws away. The shadow would silently stop
+ * existing everywhere. So both are read straight where a rule wants them -
+ * `box-shadow: var(--shadow)`, `border-radius: var(--radius)` - the way `--reading` and
+ * `--font-body` already are.
+ *
+ * That is about the two names themselves, and it is NOT the same as saying the kit's own
+ * `shadow-*` and `rounded-*` classes cannot reach this look. They can, and they do, because
+ * the names in the block are DIFFERENT names: `--shadow-sm` is not `--shadow`, so there is
+ * no self-reference and nothing is thrown away. The four small steps are pointed at this
+ * look's shadow, which is what makes a kit card carry the shadow the look chose without one
+ * line of the piece being edited. Measured in the built stylesheet: `.shadow-md` and every
+ * `shadow-sm` rule come out as `--tw-shadow: var(--shadow)`, where before the same build
+ * gave them a fixed grey of their own. `2xs` and `xs` are pointed the same way although no
+ * piece here uses one yet, so the day one does it inherits the look rather than a stranger's
+ * grey. `shadow-lg`, `shadow-xl` and up are deliberately left as they came:
+ * those are what a dialog or a menu floats on, and how far a thing floats above the page is
+ * about depth rather than about a look's own resting shadow. `shadow-(--shadow)` still works
+ * and still means the same thing; it is now the long way round for the small steps.
+ *
+ * The kit's corner sizes are derived from `--radius` under the `--radius-*` names, which
+ * collide with nothing - `xs` through `4xl`, multiples of the one chosen radius, so every
+ * `rounded-*` class in the kit is this look's corner too. A rule here that wants a smaller
+ * or a rounder corner than `var(--radius)` reads one of those steps by name -
+ * `var(--radius-xs)`, `var(--radius-4xl)` - rather than writing a size of its own, which is
+ * what keeps the sentence above true.
+ */
+
+@import "./tokens.css";
+@import "./fonts.css";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./kit.css";
+@import "./print.css";
+
+/*
+ * The dark half is used only when DESIGN.md records an explicit request.
+ * Its switch is pressed by the visitor, never selected by the operating system.
+ */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The join. Every right-hand side is a name `tokens.css` or `fonts.css` defines, so this
+ * block invents nothing - it only says which utility name reaches which of this app's own.
+ *
+ * The corner sizes are multiples of the one chosen radius rather than a subtraction, so a
+ * look that asked for square corners stays square at every size instead of going negative.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-xs: calc(var(--radius) * 0.4);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-2xs: var(--shadow);
+  --shadow-xs: var(--shadow);
+  --shadow-sm: var(--shadow);
+  --shadow-md: var(--shadow);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+}
+
+/*
+ * The starting styles, and why they are inside a layer.
+ *
+ * Everything below is what this app looks like before anybody writes a line of their own:
+ * the page, the headings, the form, the five bands. It sits in `@layer base` so that a
+ * utility class always wins over it - which is the whole reason the component kit works.
+ *
+ * A rule written OUTSIDE a layer beats every layer, so an unlayered `button { ... }` here
+ * would quietly override the kit's own Button on every screen and nothing would report it:
+ * the colours would still be this app's, and the shape, the size and the hover would not be
+ * the kit's. That is the trap this block exists to close.
+ *
+ * So: starting styles go in here. Anything a screen wants differently is a utility class or
+ * a rule of its own, and it wins.
+ *
+ * The first rule is the one default the kit is written against. A border utility with no
+ * colour of its own draws in the current text colour, which is never what a card's divider
+ * means; this is what makes it draw in `--border` instead.
+ */
+@layer base {
+  * {
+    box-sizing: border-box;
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    font-size: var(--reading);
+    line-height: 1.55;
+  }
+
+  /*
+   * The starting page's own shape, and why it is a class rather than `body` and
+   * `main`.
+   *
+   * The narrow centred column below is what the notes demo this template ships
+   * wants. It is NOT what a screen wants, and `body` and `main` are every screen:
+   * a layer rule is beaten only by a utility somebody wrote, and `flex-1` writes
+   * `flex`, not `max-width`, while nothing writes a margin or a padding for you.
+   *
+   * Measured 2026-09-02 on a real project set up from this template, with a real
+   * look emitted into it, at 1280x800. The look step draws a person one full-width
+   * page of their own app - top bar flush to the edge, content filling what is
+   * left. Drawing that same page's markup here, `main` came out 372.8 x 505.6
+   * with `max-width: 640px` and `margin: 0 433.6px` instead of 1280 x 747; and an
+   * ordinary sidebar layout - an `<aside>` beside `<main class="flex flex-1 ...">`
+   * - put `main` at 640px with two 188px gutters of empty page around it, the
+   * whole app floating 48px below the top of the window on `body`'s padding.
+   *
+   * So the shape moved onto the page that wants it. `max-width` is the column
+   * plus its own gutters because everything here is `border-box`, which is what
+   * makes the demo land pixel for pixel where it did before.
+   *
+   * This is the same trap the `button`, `input` and `label` rules below were
+   * narrowed for. It reaches `body`, `main`, `form`, `h1` and `h2` too, and those
+   * five are what a screen is made of, so their shape lives on `.starting-page`
+   * and their colour, face and size stay here where every screen wants them.
+   */
+  .starting-page {
+    margin: 0 auto;
+    max-width: calc(40rem + 2.5rem);
+    padding: 3rem 1.25rem;
+  }
+
+  /*
+   * A heading's FACE is a starting style; its SPACING is the page's business.
+   *
+   * The face, the weight and the size stay here, so a bare `<h1>` on any screen
+   * is set in the look's display family rather than in the browser's own bold.
+   * The margins moved to the starting page for the reason `.starting-page` and
+   * the form rule above give: measured 2026-09-02, the look board draws its page
+   * head as `flex flex-col gap-1` around an `h1` and a line under it, and the
+   * same markup in the app came out 5.6px taller because a bare `h1` rule was
+   * still adding a bottom margin inside a flex column that had already said what
+   * the gap was. `h2`'s was 36px above every one of them.
+   */
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    /* The weight that face was actually shipped at - never the browser's own bold,
+       which it would have to fake for a display face that ships one weight. */
+    font-weight: var(--display-weight);
+    font-size: 1.75rem;
+    letter-spacing: -0.01em;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: 1.1rem;
+  }
+
+  .starting-page h1 {
+    margin-bottom: 0.35rem;
+  }
+
+  .starting-page h2 {
+    margin: 2.25rem 0 0.75rem;
+  }
+
+  .tagline {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+
+  .notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notes li {
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    color: var(--card-foreground);
+  }
+
+  .notes li + li {
+    margin-top: 0.5rem;
+  }
+
+  .empty {
+    color: var(--muted-foreground);
+  }
+
+  /*
+   * The starting page's form, for the same reason `.starting-page` exists above.
+   * A bottom-aligned wrapping row is what the notes demo wants; it is not what
+   * every form a screen writes wants, and `<form>` is every form. Measured: a
+   * form written `flex flex-col gap-4` still came out `flex-wrap: wrap` and
+   * `align-items: flex-end`, because those two are not what `flex-col` sets.
+   */
+  .starting-page form {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-end;
+  }
+
+  /*
+   * `:not([data-slot])` on these three for the reason the `button` rule below
+   * spells out: a kit piece writes utilities only for what it means to set, so a
+   * base rule reaches straight through for everything else. Measured 2026-09-02
+   * on a page holding one of every kit piece, before the scoping: the kit's own
+   * Input carried this rule's `margin-top` (4px) and its focus rule's outline
+   * width and offset (2px each, drawn by nobody only because the piece says
+   * `outline-none`); the kit's Label was `flex: 1 1 256px` and painted in
+   * `--muted-foreground` where it means to inherit the page's ink.
+   */
+  /* Only the notes demo needs a growing label in its wrapping form row.
+   * A plain label in a screen's column form must keep its content height. */
+  .starting-page > form > label:not([data-slot]) {
+    display: block;
+    flex: 1 1 16rem;
+    font-size: 0.85rem;
+    color: var(--muted-foreground);
+  }
+
+  input:not([data-slot]) {
+    margin-top: 0.25rem;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--foreground);
+    font: inherit;
+  }
+
+  input:not([data-slot]):focus-visible,
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .secondary {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  .panel {
+    background: var(--popover);
+    color: var(--popover-foreground);
+  }
+
+  .side {
+    background: var(--sidebar);
+    color: var(--sidebar-foreground);
+    border-right: 1px solid var(--sidebar-border);
+  }
+
+  .side .current {
+    background: var(--sidebar-primary);
+    color: var(--sidebar-primary-foreground);
+  }
+
+  .side a:hover {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+
+  .side a:focus-visible {
+    outline: 2px solid var(--sidebar-ring);
+  }
+
+  .quiet {
+    background: var(--muted);
+  }
+
+  /*
+   * The five bands are MARKS, never words.
+   *
+   * They are held to the floor a shape has to clear against a surface, which is
+   * lower than the floor words have to clear - so painting a caption in one is
+   * asking a colour to do a job it was never checked for. Measured: a band that
+   * cleared its surface as a mark came back at 2.57 against a panel, well under
+   * what words need. Fill with them; label beside them in `--foreground`.
+   */
+  .figure .one { background: var(--chart-1); }
+  .figure .two { background: var(--chart-2); }
+  .figure .three { background: var(--chart-3); }
+  .figure .four { background: var(--chart-4); }
+  .figure .five { background: var(--chart-5); }
+
+  .figure li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    color: var(--foreground);
+  }
+
+  .figure span {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: var(--radius-xs);
+  }
+
+  /*
+   * A plain `<button>` that nobody styled. The kit's own Button is the one to reach for -
+   * this is what the browser's grey rectangle becomes until then.
+   *
+   * `:not([data-slot])` is what holds it to that, and it was measured rather than
+   * guessed. The sentence that used to stand here - "a utility class or the kit's
+   * Button beats it from outside this layer" - is true only of a utility somebody
+   * WROTE, and the kit's quieter buttons deliberately write none: `variant="ghost"`
+   * names no background and no colour at all, because it means "take the surface you
+   * are on". So this rule reached straight through and painted every ghost button as a
+   * filled primary one, and an `outline` button - which names a background but no
+   * colour - came out with white words on a white face. The same went for every
+   * `Toggle`. Measured 2026-09-02 on the first page to use them: computed background
+   * `var(--primary)`, computed colour `var(--primary-foreground)`, on buttons whose
+   * class list carried the ghost variant correctly.
+   *
+   * Every piece of the kit marks itself with `data-slot`, so naming that is most of
+   * the fix, and a hand-written button keeps exactly the look it had.
+   *
+   * `data-slot` is not all of it, though, because two buttons in the kit are drawn by
+   * somebody else's code and carry no mark of ours. Measured 2026-09-02 with the first
+   * scoping alone in place: the month arrows on every calendar and date field - drawn
+   * by react-day-picker, styled by our own `buttonVariants({ variant: "ghost" })` -
+   * came out 28x28 filled `var(--primary)` with white marks in them, and the date
+   * field's clear cross came out 32x17.6 filled the same, inside a 16px slot. So the
+   * rule also stands aside for a button that carries any styling of its own: a class
+   * naming a corner, a background or an ink. A button nobody styled has none of those
+   * and keeps every line below; the three narrowings cost it nothing.
+   */
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"]) {
+    padding: 0.55rem 1rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"])[disabled] {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .problem {
+    flex: 1 0 100%;
+    margin: 0;
+    color: var(--destructive);
+    font-size: 0.9rem;
+  }
+
+  .problem strong {
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius);
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+  }
+
+  /*
+   * Calmer motion for people who turn it off.
+   *
+   * Every computer and phone lets a person ask for less movement on screen, and
+   * some people need it: a window that zooms in or a panel that slides across can
+   * make them feel unwell. The kit's windows, menus and pop-ups get their entrance
+   * from `tw-animate-css` (`animate-in`, `zoom-in-95`, `slide-in-from-top-2` and the
+   * rest), which moves them without asking; the side panel and the navigation
+   * menu's panels slide on a transition of their own. Only the shimmer in `kit.css`
+   * answers this question by itself.
+   *
+   * So for those people every entrance and exit keeps its fade and loses its
+   * movement: nothing slides, zooms or turns, and a window still visibly comes and
+   * goes at the moment it always did. The animation keeps running rather than being
+   * switched off, on purpose: a kit window waits for its closing animation to end
+   * before it leaves, and a fade that still ends is what keeps opening and closing
+   * exactly as reliable as before. A fade is not movement; it stays.
+   *
+   * `!important` is how a starting style reaches past a utility, and this is the
+   * only place this file uses it. Inside a layer it counts the other way round: an
+   * important rule in `base` beats even an important utility. That is the point - a
+   * person who asked for stillness asked for it on every screen.
+   *
+   * Two pieces still move: the drawer and the toast. Both are pulled by a finger
+   * and work out their own position as they go, so holding them still is a change
+   * to make in the screen that uses them, not a line here. Spinners and skeletons
+   * are each screen's own choice too: `motion-reduce:animate-none` stops one, as
+   * `loading.jsx` does, and words beside it keep saying what is happening. Never
+   * hide a thing here to stop it moving; stop the movement.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      --tw-enter-translate-x: 0 !important;
+      --tw-enter-translate-y: 0 !important;
+      --tw-enter-scale: 1 !important;
+      --tw-enter-rotate: 0 !important;
+      --tw-exit-translate-x: 0 !important;
+      --tw-exit-translate-y: 0 !important;
+      --tw-exit-scale: 1 !important;
+      --tw-exit-rotate: 0 !important;
+    }
+
+    /*
+     * The side panel and the navigation menu's panels rest where they open and
+     * only start a little to one side. Holding them at rest while they come and go
+     * leaves the fade they already carry.
+     */
+    [data-slot="sheet-content"]:is([data-starting-style], [data-ending-style]),
+    [data-slot="navigation-menu-content"]:is([data-starting-style], [data-ending-style]) {
+      translate: none !important;
+    }
+
+    /*
+     * The navigation menu's pop-up and the autocomplete list zoom on a transition
+     * of their own while they come and go. No kit piece rests at a size other than
+     * its own, so holding every coming and going at its size moves nothing at rest.
+     */
+    :is([data-starting-style], [data-ending-style]) {
+      scale: none !important;
+    }
+  }
+}
+
+/*
+ * The Fund Shares page (`app/page.tsx` and the parts it draws).
+ *
+ * The share register: a fund's letterhead on cool white paper, and under it
+ * the register (a bar of the shares issued against the upper limit, the
+ * figures, a ruled ledger) beside the wallet. Formal like a bank statement,
+ * and quiet: rules do the work, not boxes. A thick navy rule with one thin
+ * brass rule under the letterhead, a navy double rule on top of the register,
+ * silver rules between parts, dotted leaders from a label to its figure.
+ * Brass marks only what is fixed: the letterhead's rule and the upper limit
+ * at the end of the bar.
+ *
+ * Outside every layer on purpose, so these rules beat the kit's utilities for
+ * what they set; each one sets only surfaces, rules, shapes, sizes and
+ * spacing, never a focus, disabled or invalid look, so the kit keeps those.
+ * Every colour, corner, shadow and face below reads a name. The one mixed
+ * colour, the hatching of the "Paused" band, is `--primary` thinned, as the
+ * kit's own classes thin a name.
+ *
+ * Words are not always on their own `-foreground` pair here, so read this
+ * before changing a colour:
+ *  - `--primary` straight on the ground (`--background`), on a sheet
+ *    (`--card`) or on `--muted`: headings, the large percentage, the step
+ *    numbers, the example stamp and the seal;
+ *  - `--foreground` on `--muted`: a notice and a form's slip;
+ *  - `--muted-foreground` on the ground, on a sheet or on `--muted`: the
+ *    small notes and labels;
+ *  - `--destructive` on `--muted`: a reason the fund could not be read;
+ *  - `--chart-2` (brass) is a mark and never a word.
+ * A new look must keep each of these readable.
+ */
+
+/*
+ * EB Garamond has a small body. The root size is raised once, so every rem on
+ * the page, the kit's pieces included, grows with it and the words read at
+ * 18px. A look with a larger face can take this rule out.
+ */
+html {
+  font-size: 112.5%;
+}
+
+.fund-page {
+  min-height: 100dvh;
+  padding: 0 1.5rem 4rem;
+  border-top: 0.375rem solid var(--primary);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-variant-numeric: lining-nums;
+}
+
+/* The page's width: wide margins at the sides, as a letter has. */
+.fund-sheet {
+  margin: 0 auto;
+  max-width: 66rem;
+}
+
+.fund-page h2 {
+  color: var(--primary);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.fund-page h3 {
+  margin: 0;
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.fund-page h4 {
+  margin: 0;
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: 1.1875rem;
+  line-height: 1.25;
+}
+
+/* The kit's small pieces, set a little larger for this face and cut to the page's corner. */
+.fund-page [data-slot="button"],
+.fund-page .fund-link-button {
+  padding-inline: 0.875rem;
+  font-size: 0.9375rem;
+  letter-spacing: 0.01em;
+}
+
+.fund-page [data-slot="badge"] {
+  height: auto;
+  padding: 0.0625rem 0.5rem 0.125rem;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* A link with a button's look (`fund-link-button`) keeps the kit's own focus ring. */
+.fund-page a:not(.fund-link-button):focus-visible {
+  border-radius: var(--radius);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------------ */
+/* The letterhead                                                           */
+/* ------------------------------------------------------------------------ */
+
+/* The name and the lead at the left, the network and the no-value line at the right. */
+.fund-letterhead {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
+  grid-template-areas:
+    "name ref"
+    "lead ref";
+  gap: 0.875rem 3rem;
+  align-items: start;
+  margin-bottom: 1.875rem;
+  padding: 1.625rem 0 1.375rem;
+  border-bottom: 2px solid var(--primary);
+}
+
+/* The one thin brass rule, under the navy one. */
+.fund-letterhead::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -0.4375rem;
+  left: 0;
+  border-bottom: 2px solid var(--chart-2);
+}
+
+.fund-letterhead-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.fund-letterhead h1 {
+  color: var(--primary);
+  font-size: clamp(2.375rem, 1.75rem + 2.4vw, 3.375rem);
+  line-height: 1;
+}
+
+.fund-crest {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.fund-crest svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* What the fund is, and under it, while the fund is not published, the link to how it is published. */
+.fund-lead {
+  grid-area: lead;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
+  max-width: 35rem;
+}
+
+.fund-lead p {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* The way on from the first screen: a link down the page to how the fund is published. */
+.fund-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-style: var(--display-style);
+  font-weight: var(--display-weight);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.fund-next:hover {
+  text-decoration-thickness: 2px;
+}
+
+.fund-next svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.fund-letterhead-ref {
+  grid-area: ref;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--border);
+}
+
+/* A line the reader must not miss: movements are paused; a fee needs test XLM; the wallet is on another network. */
+.fund-notice {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-left: 0.1875rem solid var(--primary);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* In the letterhead the same line is a note in the margin: the shares are an example with no value. */
+.fund-letterhead-ref .fund-notice {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------------------ */
+/* The two columns                                                          */
+/* ------------------------------------------------------------------------ */
+
+.fund-work {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 2.25rem 2.5rem;
+  align-items: start;
+}
+
+/*
+ * Once a wallet is connected to a published fund, the work is in the wallet's
+ * part (its forms take whole addresses), so that column takes the wide share
+ * and the register, now a summary, the narrow one.
+ */
+@media (min-width: 60rem) {
+  .fund-work:has(.statement[data-statement="shown"]):has(.desk-stack) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+.fund-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------------ */
+/* The register                                                             */
+/* ------------------------------------------------------------------------ */
+
+/* The register's inside follows the register's own width (see "A narrow register" below), not the window's. */
+.statement {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+  min-width: 0;
+  padding: 1.5rem 2rem 1.75rem;
+  border: 1px solid var(--border);
+  border-top: 0.3125rem double var(--primary);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow);
+}
+
+/* While the fund is read, the register keeps the room its figures will take. */
+.statement[data-statement="reading"] {
+  min-height: 11rem;
+}
+
+/*
+ * On a wide and tall window a published fund's register stays in sight while
+ * the wallet's part is worked beside it. The example register does not: how to
+ * publish lies under it, and a register that stayed would slide over that.
+ * A paused register is taller (the seal and the notice), so it stays only on
+ * a window tall enough to show all of it, down to "Check again".
+ */
+@media (min-width: 60rem) and (min-height: 48rem) {
+  .statement:not([data-statement="not-published"]):not([data-paused]) {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+@media (min-width: 60rem) and (min-height: 60rem) {
+  .statement[data-paused] {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+/* The head: "Share register" over the share's name at the left, and the mark (the stamp, or the "Open" or "Paused" badge) at the right. */
+.statement-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "kicker mark"
+    "title mark";
+  column-gap: 1.5rem;
+  align-items: start;
+}
+
+.statement-head .statement-kicker {
+  grid-area: kicker;
+}
+
+/* A share's name of one long word breaks inside the word, so it never runs past a narrow window. */
+.statement-head h2 {
+  grid-area: title;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.statement-mark {
+  grid-area: mark;
+}
+
+.statement-kicker {
+  margin: 0 0 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
+}
+
+.statement-symbol {
+  margin-left: 0.375rem;
+  padding: 0.0625rem 0.5rem 0.125rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* The stamp on the example register: a double frame, set a little askew, as a rubber stamp lands. */
+.statement-stamp {
+  margin: 0.25rem 0.375rem 0 0;
+  padding: 0 0.875rem 0.1875rem;
+  border: 2px solid var(--primary);
+  border-radius: var(--radius);
+  outline: 1px solid var(--primary);
+  outline-offset: 2px;
+  color: var(--primary);
+  font-size: 1.25rem;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  transform: rotate(-4deg);
+}
+
+.statement-note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* Something is being read: a working mark and one line. */
+.statement-wait {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+/* The bar and its figures, ruled off above and below. */
+.statement-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 0.875rem 0 1rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.statement-bar {
+  position: relative;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+}
+
+/* The label gives way to the percentage: on a narrow window its words wrap, and the figure stays beside them. */
+.statement-bar [data-slot="progress-label"] {
+  flex: 1 1 0;
+  min-width: 8rem;
+  padding-bottom: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+/* The percentage, large: the one figure a person reads first. */
+.statement-bar [data-slot="progress-value"] {
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.statement-bar [data-slot="progress-track"] {
+  height: 0.875rem;
+  border-radius: var(--radius-xs);
+  background: var(--secondary);
+}
+
+/*
+ * The upper limit: a brass post at the bar's end, a little taller than the
+ * bar, which the issued part can reach and never pass. It stands on the bar
+ * piece itself, because the track cuts off what leaves it. From the bottom:
+ * the scale (0.3125rem), a gap (0.1875rem), then the track (0.875rem).
+ */
+.statement-bar::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0.3125rem;
+  /* Above the track, which is drawn after it. */
+  z-index: 1;
+  width: 0.1875rem;
+  height: 1.25rem;
+  background: var(--chart-2);
+}
+
+/* A scale under the bar: one tick for each tenth of the limit. */
+.statement-bar::after {
+  content: "";
+  flex: 0 0 100%;
+  height: 0.3125rem;
+  margin-top: -0.3125rem;
+  border-right: 1px solid var(--input);
+  background-image: repeating-linear-gradient(to right, var(--input) 0 1px, transparent 1px 10%);
+}
+
+/* Issued, left and the limit, each under the part of the bar it counts. */
+.statement-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.statement-figure {
+  min-width: 0;
+  padding: 0 1rem;
+  border-left: 1px solid var(--border);
+  text-align: center;
+}
+
+.statement-figure:first-child {
+  padding-left: 0;
+  border-left: 0;
+  text-align: left;
+}
+
+.statement-figure:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
+.statement-figure dt {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+
+/* A very large figure breaks inside the number, so it never runs past a narrow window. */
+.statement-figure dd {
+  margin: 0;
+  font-size: 1.375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.statement-lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.statement-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.3125rem 0;
+}
+
+.statement-line dt {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--muted-foreground);
+}
+
+/* The leader: dots from the words to the figure. */
+.statement-line dt::after {
+  content: "";
+  flex: 1 1 1.5rem;
+  min-width: 1.5rem;
+  border-bottom: 1px dotted var(--input);
+  transform: translateY(-0.2em);
+}
+
+/* The figure keeps its own width, up to most of the line; a very long one breaks inside itself. */
+.statement-line dd {
+  flex: none;
+  max-width: 70%;
+  margin: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* A figure that is not known yet reads as a dash, so the leader never ends at nothing. */
+.statement-line dd:empty::before {
+  content: "\2013";
+  color: var(--muted-foreground);
+}
+
+/* The ledger of wallets: the kit's table, ruled like a page of a register. */
+.statement-ledger {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding-top: 1rem;
+  border-top: 3px double var(--border);
+}
+
+.statement-ledger-table {
+  font-size: 1rem;
+}
+
+.statement-ledger-table [data-slot="table-header"] [data-slot="table-row"] {
+  border-bottom-color: var(--primary);
+}
+
+.statement-ledger-table [data-slot="table-head"] {
+  height: auto;
+  padding: 0.25rem 0.75rem 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.statement-ledger-table [data-slot="table-cell"] {
+  padding: 0.5rem 0.75rem;
+}
+
+.statement-ledger-table :is([data-slot="table-head"], [data-slot="table-cell"]):first-child {
+  padding-left: 0;
+}
+
+.statement-ledger-table :is([data-slot="table-head"], [data-slot="table-cell"]):last-child {
+  padding-right: 0;
+}
+
+.statement-ledger-table .statement-ledger-count {
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: right;
+}
+
+.statement-wallet {
+  letter-spacing: 0.03em;
+}
+
+/*
+ * A narrow register: on a phone, on a window a little wider than a tablet, and
+ * beside a connected wallet's part. The mark moves up beside "Share register",
+ * so the share's name has the whole width, and the three figures stand one
+ * under the other, each with its label at the left.
+ */
+@container (max-width: 32rem) {
+  .statement-head {
+    grid-template-areas:
+      "kicker mark"
+      "title title";
+    align-items: center;
+  }
+
+  .statement-figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .statement-figure,
+  .statement-figure:first-child,
+  .statement-figure:last-child {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.3125rem 0;
+    border-left: 0;
+    text-align: right;
+  }
+
+  .statement-figure dt {
+    text-align: left;
+  }
+}
+
+/* While the manager has paused the fund: a hatched band from edge to edge of the register, with the seal on it. */
+.statement-seal-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 -2rem;
+  padding: 1rem;
+  border-top: 1px solid var(--primary);
+  border-bottom: 1px solid var(--primary);
+  background-color: var(--secondary);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--primary) 18%, transparent) 0 1px,
+    transparent 1px 0.5rem
+  );
+}
+
+.statement-seal {
+  margin: 0;
+  padding: 0 1.75rem 0.25rem;
+  border: 2px solid var(--primary);
+  border-radius: var(--radius);
+  outline: 1px solid var(--primary);
+  outline-offset: 3px;
+  background: var(--card);
+  color: var(--primary);
+  font-size: 1.875rem;
+  line-height: 1.35;
+  letter-spacing: 0.12em;
+  transform: rotate(-3deg);
+}
+
+/* The stamp and the seal land once, from a little larger. Not for a person who asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .statement-stamp,
+  .statement-seal {
+    animation: fund-stamp-lands 0.35s ease-out both;
+  }
+}
+
+@keyframes fund-stamp-lands {
+  from {
+    opacity: 0;
+    scale: 1.3;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.statement-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+/* The fund is gone from a cleared test network: an empty page of the register, and how to fill it again. */
+.statement-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.125rem 1.25rem;
+  border: 1px dashed var(--input);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.statement-empty p {
+  margin: 0;
+}
+
+/* Why the fund could not be read. */
+.statement-refusal {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-left: 0.1875rem solid var(--destructive);
+  background: var(--muted);
+  color: var(--destructive);
+}
+
+/* ------------------------------------------------------------------------ */
+/* How it works, and how to publish                                         */
+/* ------------------------------------------------------------------------ */
+
+.fund-how {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Numbered steps: the number at the left in the heading face, a silver rule between steps. */
+.fund-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: fund-step;
+}
+
+.fund-steps > li {
+  position: relative;
+  padding: 0.5625rem 0 0.5625rem 2.25rem;
+  border-top: 1px solid var(--border);
+  counter-increment: fund-step;
+}
+
+.fund-steps > li:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.fund-steps > li::before {
+  content: counter(fund-step);
+  position: absolute;
+  top: 0.375rem;
+  left: 0.125rem;
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-variant-numeric: lining-nums;
+  line-height: 1.4;
+}
+
+/* How to publish the fund: the steps at the left, the four values as a ruled form at the right. */
+.fund-guide {
+  grid-column: 1 / -1;
+  /* The example register's link leads here: a little room stays above the heading. */
+  scroll-margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 1.75rem 2.5rem;
+  align-items: start;
+  padding: 1.75rem 2rem 2rem;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow);
+}
+
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.guide-steps .statement-kicker {
+  margin: 0 0 -0.5rem;
+}
+
+.guide-intro {
+  margin: 0;
+}
+
+.guide-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.guide-values {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--primary);
+}
+
+.guide-values > div {
+  display: grid;
+  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.guide-values dd {
+  margin: 0;
+}
+
+/* A value's label, as Tellop's Stellar page draws it. */
+.guide-values dt {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------------ */
+/* The wallet card and the app's own part of it                             */
+/* ------------------------------------------------------------------------ */
+
+/* The kit's card, cut to this page: a sheet under one navy rule. */
+.fund-panel {
+  --card-spacing: 1.5rem;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--primary);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 1rem;
+}
+
+.fund-panel [data-slot="card-description"] {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* The address, the holder's view, the manager's view. */
+.desk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 3px double var(--border);
+}
+
+.desk-address {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.desk-address .statement-kicker {
+  margin: 0;
+}
+
+.desk-address-text {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--input);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.desk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+/* A form is a slip on the sheet: a pale wash under a navy rule. */
+.desk-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+/*
+ * How a button's work ended: a rule at its left, ink for a change that went
+ * through or may still go through ("waiting"), and the refusal colour for a
+ * refusal.
+ */
+.fund-outcome {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  padding-left: 0.75rem;
+  border-left: 0.1875rem solid var(--primary);
+}
+
+.fund-outcome[data-outcome="refused"] {
+  border-left-color: var(--destructive);
+}
+
+/* Its words and its link read at a note's size, like every other line of this kind. */
+.fund-outcome :is(p, a) {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/*
+ * A line that stands alone takes the same look. A refusal: Varial said no,
+ * something could not be read. An answer: what "Check" found about a wallet.
+ */
+.fund-refusal,
+.fund-answer {
+  margin: 0;
+  padding-left: 0.75rem;
+  border-left: 0.1875rem solid var(--primary);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.fund-refusal {
+  border-left-color: var(--destructive);
+  color: var(--destructive);
+}
+
+/* A field on the slip is paper again, so what the person types reads as on the sheet. A resting field keeps the kit's own look. */
+.desk-form [data-slot="input"]:not(:disabled) {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+/* ------------------------------------------------------------------------ */
+/* A narrow window                                                          */
+/* ------------------------------------------------------------------------ */
+
+/* Under about 960px the columns stack: the register, the wallet, how it works, how to publish. */
+@media (max-width: 60rem) {
+  .fund-letterhead {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "name"
+      "lead"
+      "ref";
+  }
+
+  .fund-letterhead-ref {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .fund-work,
+  .fund-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Between a phone and a wide window the parts are one wide column, so the lines of words are kept to a length that reads well. */
+@media (min-width: 40rem) and (max-width: 60rem) {
+  .fund-how,
+  .guide-steps {
+    max-width: 31rem;
+  }
+
+  .fund-panel :is([data-slot="card-description"], p) {
+    max-width: 30rem;
+  }
+}
+
+/* On a phone each part keeps a narrower margin. */
+@media (max-width: 40rem) {
+  .fund-page {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  /* Less room around the letterhead, so the register's bar and its three figures are in the first screen. */
+  .fund-letterhead {
+    gap: 0.625rem;
+    margin-bottom: 1.625rem;
+    padding: 1.125rem 0 0.875rem;
+  }
+
+  .fund-crest {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .fund-lead p {
+    font-size: 1.0625rem;
+  }
+
+  .statement,
+  .fund-guide {
+    padding: 1.25rem 1.125rem 1.5rem;
+  }
+
+  .statement-seal-band {
+    margin-right: -1.125rem;
+    margin-left: -1.125rem;
+  }
+
+  /* The stamp is a little smaller beside "Share register". */
+  .statement-stamp {
+    margin: 0 0.25rem 0.25rem 0;
+    padding: 0 0.625rem 0.125rem;
+    font-size: 1.0625rem;
+  }
+
+  /* No leader on a phone: a long label takes two lines there, and a leader beside its second line is a stub. Each line reads like a figure's row: the label at the left, the figure at the right. */
+  .statement-line dt::after {
+    display: none;
+  }
+
+  /* The ledger's three columns fit a phone: closer together and a little smaller, each row on one line. */
+  .statement-ledger-table {
+    font-size: 0.9375rem;
+  }
+
+  .statement-ledger-table :is([data-slot="table-head"], [data-slot="table-cell"]) {
+    padding-right: 0.25rem;
+    padding-left: 0.25rem;
+  }
+
+  .statement-ledger-table [data-slot="table-head"] {
+    letter-spacing: 0.02em;
+  }
+
+  .statement-ledger-table [data-slot="badge"] {
+    font-size: 0.8125rem;
+  }
+
+  .statement-wallet {
+    letter-spacing: 0;
+  }
+
+  .fund-panel {
+    --card-spacing: 1.125rem;
+  }
+
+  .guide-form,
+  .desk-form {
+    padding: 1rem 1rem 1.125rem;
+  }
+
+  .guide-values > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* On the narrowest phones the ledger's approval marks drop their sign, so each row stays on one line. The word still says it. */
+@media (max-width: 23rem) {
+  .statement-ledger-table [data-slot="badge"] svg {
+    display: none;
+  }
+}
